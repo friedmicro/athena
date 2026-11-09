@@ -1,0 +1,10 @@
+# Athena runtime dependencies. `make deps` installs these via pip.
+#
+# LnkParse3 is required by the scanner (scanners/lnk.py). It MUST be installed
+# in the PyInstaller build environment or the scan_games binary is built
+# without it and crashes at runtime with "No module named 'LnkParse3'".
+cryptography
+customtkinter
+flask
+LnkParse3
+requests

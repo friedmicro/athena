@@ -97,7 +97,8 @@ a = [
         pathex=[],
         binaries=[],
         datas=[],
-        hiddenimports=[],
+        # PyInstaller silently fails on LinkParse3. Force it to import.
+        hiddenimports=['LnkParse3'],
         hookspath=[],
         hooksconfig={},
         runtime_hooks=[],

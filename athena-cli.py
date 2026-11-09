@@ -1,5 +1,4 @@
-# CLI for users who want to use a command line interface
-# also used by GUI tools.
+# CLI for users who want to use a command line interface.
 import subprocess
 import sys
 
@@ -8,7 +7,7 @@ from config_lib.client import GeneratorConfig
 from config_lib.install import InstallConfig, create_initial_configs
 from daemon.lib.comm import auth
 from launcher.exec import setup_and_launch
-from launcher.time_keep import athena_check, validate_whitelisted_days
+from launcher.time_keep import athena_check
 from lib.config import read_json
 from remote.manage import force_stop_remote, remove_tracking
 
@@ -46,7 +45,6 @@ def start_program(program_to_call):
         sys.exit(42)
     if "time_limit" in program_args:
         if program_args["time_limit"]:
-            validate_whitelisted_days()
             is_logging_time = True
     setup_and_launch(is_logging_time, program_args)
 

@@ -21,5 +21,6 @@ def generate_manual_local():
     local_configs = local.fetch_local()
     output_json = {}
     for game in local_configs:
-        output_json[game] = local.generate_config_object(game)
+        script_name = local_configs[game].split("/")[-1]
+        output_json[game] = local.generate_config_object(script_name)
     return output_json

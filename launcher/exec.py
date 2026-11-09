@@ -1,70 +1,98 @@
-import datetime
-import math
 import multiprocessing
 import os
 import platform
 import subprocess
+import sys
 import time
+
+import requests
 
 from config_lib.athena import AthenaConfigItem
 from config_lib.emulators import EmulatorConfig
 from config_lib.web import WebConfig
-from launcher.time_keep import is_item_time_whitelisted, time_counter_loop
-from lib.config import read_json, write_json
+from launcher.time_keep import time_counter_loop
+from lib.config import read_json
 from remote.exec import daemon_start, daemon_stop, execute_client_remote
 from remote.manage import start_remote, stop_remote
 
 time_configuration = read_json("./config/time_config.json")
-time_ledger = read_json("time.json")
 
 
-def execute_program_with_time_logging(selected_item):
-    time_saver_trigger = time_configuration["time_saver_trigger"]
+def activity_program_name(selected_item):
+    if isinstance(selected_item, dict):
+        name = selected_item.get("name")
+        if name:
+            return name
+        for key in ("asset", "script", "web"):
+            value = selected_item.get(key)
+            if value:
+                base = os.path.basename(str(value).rstrip("/"))
+                if base:
+                    return os.path.splitext(base)[0]
+    return "unknown"
 
-    if os.path.exists(time_saver_trigger):
-        week_number = int(datetime.datetime.today().strftime("%V"))
-        if time_ledger["week_number"] != week_number:
-            time_ledger["week_number"] = week_number
-            time_ledger["ledger"] = {}
-        today = datetime.datetime.today()
-        day_of_week = str(today.weekday())
-        if day_of_week not in time_ledger["ledger"]:
-            time_ledger["ledger"][day_of_week] = {}
 
-        start_time = int(time.time())
+def activity_base_url():
+    url = time_configuration.get("game_activity_url", "").strip()
+    return url.rstrip("/") if url else ""
 
-        current_time_total = 0
-        for time_record in time_ledger["ledger"][day_of_week]:
-            current_time_total += time_ledger["ledger"][day_of_week][time_record] - int(
-                time_record
-            )
 
-        minutes = math.floor(current_time_total / 60)
-        display_minutes = minutes % 60
-        seconds = current_time_total - (minutes * 60)
-        hours = math.floor(minutes / 60)
-        print(str(hours) + ":" + str(display_minutes) + ":" + str(seconds))
+def activity_reachable(url):
+    try:
+        resp = requests.get(url + "/healthz", timeout=2)
+        return resp.status_code == 200
+    except requests.RequestException:
+        return False
 
-        if current_time_total >= time_configuration["first_warning_time"]:
-            print(time_configuration["time_limit_reached"])
-            return
 
-        time_ledger["ledger"][day_of_week][start_time] = None
-
-        thread = multiprocessing.Process(
-            target=time_counter_loop, args=(current_time_total,)
+def activity_is_allowed(url, program):
+    try:
+        resp = requests.get(
+            url + "/api/allowed", params={"program": program}, timeout=5
         )
-        thread.start()
+        if resp.status_code != 200:
+            return True  # be lenient if the server errors
+        return bool(resp.json().get("allowed", True))
+    except (requests.RequestException, ValueError):
+        return True
 
-    launch_program(selected_item)
 
-    if os.path.exists(time_saver_trigger):
-        end_time = int(time.time())
-        time_ledger["ledger"][day_of_week][start_time] = end_time
+def activity_request_start(url, program):
+    try:
+        requests.post(url + "/api/start", json={"program": program}, timeout=5)
+    except requests.RequestException:
+        pass
 
-        thread.terminate()
 
-        write_json("time.json", time_ledger)
+def activity_request_stop(url):
+    try:
+        requests.post(url + "/api/stop", timeout=5)
+    except requests.RequestException:
+        pass
+
+
+def activity_elapsed_baseline(activity_url, program):
+    try:
+        resp = requests.get(
+            activity_url + "/api/allowed", params={"program": program}, timeout=3
+        )
+        if resp.status_code == 200:
+            data = resp.json()
+            if isinstance(data.get("today_seconds"), (int, float)):
+                return int(data["today_seconds"])
+    except (requests.RequestException, ValueError):
+        pass
+    return 0
+
+
+def launch_program_with_timer(selected_item, activity_url, program_name):
+    baseline = activity_elapsed_baseline(activity_url, program_name)
+    timer = multiprocessing.Process(target=time_counter_loop, args=(baseline,))
+    timer.start()
+    try:
+        launch_program(selected_item)
+    finally:
+        timer.terminate()
 
 
 def launch_program(selected_item: AthenaConfigItem):
@@ -101,16 +129,29 @@ def launch_program(selected_item: AthenaConfigItem):
 
 
 def setup_and_launch(is_logging_time, selected_item):
-    selected_item = AthenaConfigItem(selected_item)
-    start_remote(selected_item)
-    if is_logging_time:
-        if is_item_time_whitelisted(selected_item):
-            launch_program(selected_item)
+    activity_url = activity_base_url()
+    activity_enabled = is_logging_time and bool(activity_url) and activity_reachable(activity_url)
+    program_name = activity_program_name(selected_item)
+    if activity_enabled:
+        if not activity_is_allowed(activity_url, program_name):
+            print(
+                time_configuration.get(
+                    "time_limit_reached", "You have reached your gaming limit for today"
+                )
+            )
+            sys.exit(42)
+        activity_request_start(activity_url, program_name)
+    try:
+        selected_item = AthenaConfigItem(selected_item)
+        start_remote(selected_item)
+        if activity_enabled:
+            launch_program_with_timer(selected_item, activity_url, program_name)
         else:
-            execute_program_with_time_logging(selected_item)
-    else:
-        launch_program(selected_item)
-    stop_remote(selected_item)
+            launch_program(selected_item)
+        stop_remote(selected_item)
+    finally:
+        if activity_enabled:
+            activity_request_stop(activity_url)
 
 
 def headless_start(selected_item):

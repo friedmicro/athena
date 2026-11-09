@@ -152,7 +152,7 @@ class AthenaConfigItem(dict):
         return "ip" in self
 
     def is_remote(self):
-        return "asset" in self
+        return "asset" in self or "remote_client_type" in self
 
     def has_local_script(self):
         return "local_script" in self

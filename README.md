@@ -11,7 +11,7 @@ There's a lot of supported areas\features, but a short list:
 * Streaming protocols: VNC, Sunshine\Moonlight, RDP
 * Launching applications through steam on local and remote
 * Application scanning\generating lists of installed applications on local and remote systems
-* Time management\time limits for blocking launching the application during certain days\times or even based upon an external timekeeper\timeclock API
+* Time management\time limits for blocking launching the application during certain days\times or even based upon an external timekeeper\timeclock API alongisde the bundled time management server in `server`
 * Multiple-device configuration
 * Automated filtering of unreachable services (will not show games installed remotely if the machine cannot be reached)
 * CLI interface for launching applications, generating application list, controling remote system state
@@ -36,6 +36,7 @@ To run this components:
 * python athena-ncurses.py: for the ncurses interface
 * python athena-api.py: for the rest API
 * python athena-gui.py: for a fairly simple GUI
+* cd server; go build .; ./server : for the activity tracker\time limits
 
 ## Why
 The simple version is when this was written there really wasn't a lot of good tooling for controling a remote system and I got tired of the tedium of jumping between applications\operating systems manually. The additional friction greatly reduced my enjoyment and I couldn't easily move away from application streaming due to my more powerful compute system needing to be in a different room for VR just due to space. So I opted to write some code to streamline this process and make it a much more enjoyable experience to use. This is an application that gets use by me multiple times a week.

@@ -4,7 +4,6 @@ import customtkinter as ctk
 
 from gui.views.base import BaseView
 from launcher.exec import setup_and_launch
-from launcher.time_keep import validate_whitelisted_days
 from lib.config import read_json
 
 
@@ -105,8 +104,6 @@ class ApplicationsView(BaseView):
     def _launch_worker(self, program):
         try:
             is_logging_time = bool(program.get("time_limit", False))
-            if is_logging_time:
-                validate_whitelisted_days()
             setup_and_launch(is_logging_time, program)
             msg = "Launched " + program["display_name"]
         except Exception as exc:

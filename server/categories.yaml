@@ -1,0 +1,23 @@
+# Athena activity categories.
+#
+#   default: category applied to any app not listed below (assume "game").
+#   apps:    map of app name -> category.
+#   limits:  per-category daily/weekly limits, in SECONDS. A limit of 0 (or an
+#            absent category) means unlimited.
+#
+# This file ships with the server and can be overridden at runtime via the
+# CATEGORIES_PATH env (a file) or CATEGORIES_YAML env (an inline blob). The
+# canonical copy for deployment lives in the Homelab_Infra_Deployments repo.
+default: game
+
+apps:
+  # Example entries:
+  # "Cyberpunk 2077": game
+  # "Slay the Spire": game
+  # "Godot":          dev
+  # "VS Code":        work
+
+limits:
+  game:
+    daily_seconds: 14400   # 4 hours
+    weekly_seconds: 72000  # 20 hours

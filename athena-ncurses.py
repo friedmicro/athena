@@ -2,17 +2,38 @@ import curses
 import math
 import os
 import shutil
+import unicodedata
 from functools import partial
 
 from lib.config import read_json
 from launcher.exec import setup_and_launch
 from launcher.filter import clear_out_of_scope
-from launcher.time_keep import athena_check, validate_whitelisted_days
+from launcher.time_keep import athena_check
 from config_lib.install import create_initial_configs, InstallConfig
 
 
+def display_width(text):
+    return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in text)
+
+
+def fit(text, max_width):
+    if max_width <= 0:
+        return ""
+    if display_width(text) <= max_width:
+        return text
+    out = []
+    width = 0
+    for ch in text:
+        w = 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+        if width + w > max_width:
+            break
+        out.append(ch)
+        width += w
+    return "".join(out)
+
+
 def render_table(app_data, stdscr):
-    _, lines_max = shutil.get_terminal_size()
+    cols, lines_max = shutil.get_terminal_size()
     row_line = app_data["row_line"]
     menu_topology = app_data["menu_topology"]
 
@@ -22,18 +43,19 @@ def render_table(app_data, stdscr):
         page_offset = app_data["page"] * lines_max
         if i < page_offset:
             continue
-        if i == lines_max - page_offset:
+        if i >= page_offset + lines_max:
             break
         if row_line == i:
-            stdscr.addstr(i - page_offset, 0, "--> " + key + " <--", curses.A_STANDOUT)
+            line = fit("--> " + key + " <--", cols - 1)
+            stdscr.addstr(i - page_offset, 0, line, curses.A_STANDOUT)
         else:
-            stdscr.addstr(i - page_offset, 0, key)
+            stdscr.addstr(i - page_offset, 0, fit(key, cols - 1))
 
     app_data["row_count"] = len(menu_topology)
 
 
 def redraw_line(app_data, stdscr):
-    _, lines_max = shutil.get_terminal_size()
+    cols, lines_max = shutil.get_terminal_size()
     page_offset = app_data["page"] * lines_max
     row_line = app_data["row_line"]
     row_count = app_data["row_count"]
@@ -41,18 +63,21 @@ def redraw_line(app_data, stdscr):
         stdscr.move(row_line - 1 - page_offset, 0)
         stdscr.clrtoeol()
         top_line = list(app_data["menu_topology"].keys())[row_line - 1]
-        stdscr.addstr(row_line - 1 - page_offset, 0, top_line)
+        stdscr.addstr(row_line - 1 - page_offset, 0, fit(top_line, cols - 1))
 
     selected_line = list(app_data["menu_topology"].keys())[row_line]
     stdscr.addstr(
-        row_line - page_offset, 0, "--> " + selected_line + " <--", curses.A_STANDOUT
+        row_line - page_offset,
+        0,
+        fit("--> " + selected_line + " <--", cols - 1),
+        curses.A_STANDOUT,
     )
 
-    if row_line != row_count - 1 and row_line != lines_max - 1:
+    if row_line != row_count - 1 and row_line != page_offset + lines_max - 1:
         stdscr.move(row_line + 1 - page_offset, 0)
         stdscr.clrtoeol()
         bottom_line = list(app_data["menu_topology"].keys())[row_line + 1]
-        stdscr.addstr(row_line + 1 - page_offset, 0, bottom_line)
+        stdscr.addstr(row_line + 1 - page_offset, 0, fit(bottom_line, cols - 1))
 
 
 def main(app_data, stdscr):
@@ -140,9 +165,6 @@ if __name__ == '__main__':
     is_logging_time = False
     if "time_limit" in app_data["menu_topology"]:
         if app_data["menu_topology"]["time_limit"] == True:
-            # We assume the time_config.json file is present if you are doing time options
-            # Seeing as otherwise it will crash\not do anything
-            validate_whitelisted_days()
             is_logging_time = True
     selected_item = app_data["menu_topology"]
     setup_and_launch(is_logging_time, selected_item)

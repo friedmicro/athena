@@ -1,6 +1,7 @@
 *.sh
 *.bat
 *.txt
+!requirements.txt
 *.wav
 *.zip
 generators/*
@@ -28,6 +29,9 @@ config/clients/*
 node_modules
 out
 desktop-gui/tools
+
+# Athena activity-tracking Go service binary
+server/server
 
 *.spec
 !athena-shared.spec
