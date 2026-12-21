@@ -52,23 +52,30 @@ def activity_is_allowed(url, program):
         )
         if resp.status_code != 200:
             return True  # be lenient if the server errors
-        return bool(resp.json().get("allowed", True))
+        data = resp.json()
+        if not isinstance(data, dict):
+            raise RuntimeError(f"activity server answered {data!r}, expected a JSON object")
+        return bool(data.get("allowed", True))
     except (requests.RequestException, ValueError):
         return True
 
 
-def activity_request_start(url, program):
+def activity_post(url, path, **kwargs):
     try:
-        requests.post(url + "/api/start", json={"program": program}, timeout=5)
-    except requests.RequestException:
-        pass
+        resp = requests.post(url + path, timeout=5, **kwargs)
+    except requests.RequestException as e:
+        print(f"activity {path} failed: {e}", file=sys.stderr)
+        return
+    if resp.status_code < 200 or resp.status_code >= 300:
+        print(f"activity {path} failed: HTTP {resp.status_code}", file=sys.stderr)
+
+
+def activity_request_start(url, program):
+    activity_post(url, "/api/start", json={"program": program})
 
 
 def activity_request_stop(url):
-    try:
-        requests.post(url + "/api/stop", timeout=5)
-    except requests.RequestException:
-        pass
+    activity_post(url, "/api/stop")
 
 
 def activity_elapsed_baseline(activity_url, program):
@@ -78,6 +85,8 @@ def activity_elapsed_baseline(activity_url, program):
         )
         if resp.status_code == 200:
             data = resp.json()
+            if not isinstance(data, dict):
+                raise RuntimeError(f"activity server answered {data!r}, expected a JSON object")
             if isinstance(data.get("today_seconds"), (int, float)):
                 return int(data["today_seconds"])
     except (requests.RequestException, ValueError):
@@ -126,6 +135,8 @@ def launch_program(selected_item: AthenaConfigItem):
         subprocess.run([browser_exec], shell=True)
     elif selected_item.is_remote():
         execute_client_remote(selected_item)
+    else:
+        raise ValueError("item has no script, emulator, layer, web or remote entry to launch")
 
 
 def setup_and_launch(is_logging_time, selected_item):

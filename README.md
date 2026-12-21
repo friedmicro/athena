@@ -19,7 +19,6 @@ There's a lot of supported areas\features, but a short list:
 * Web games\applications including fullscreen\kiosk mode integration
 * Delays in shutdown\background daemon to manage remote system state
 * Script hooks for: starting remote machine, stopping remote machine, running an script on the remote machine before the application starts starts (ex fixing settings), running a script on the remote machine when the application stops (ex backing up data or rebooting a VM to get around issues)
-* REST API integration for custom tooling
 * Remote daemon support (running scripts on the remote or scanning for applications) on: Mac, Linux, and Windows
 * Plain script overrides for unsupported features
 
@@ -34,7 +33,6 @@ To run this components:
 * python athena-cli.py: for the cli
 * python athena-client-daemon: for the remote state daemon
 * python athena-ncurses.py: for the ncurses interface
-* python athena-api.py: for the rest API
 * python athena-gui.py: for a fairly simple GUI
 * cd server; go build .; ./server : for the activity tracker\time limits
 

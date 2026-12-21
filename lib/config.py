@@ -1,6 +1,5 @@
 import json
 import os
-import platform
 
 
 def read_text(file_name):
@@ -51,14 +50,6 @@ def write_json(path, data, client_write=False):
         path = fetch_client_config_path(path, client_id)
         client_directory = "/".join(path.split("/")[:-1])
         if not os.path.exists(client_directory):
-            os.mkdir(client_directory)
+            os.makedirs(client_directory)
     with open(path, "w") as outfile:
         outfile.write(json.dumps(data, indent=4))
-
-
-def get_config_path():
-    os_in_use = platform.system()
-    if os_in_use == "Windows":
-        return os.path.join(os.environ["APPDATA"], "athena")
-    else:
-        return os.path.join(os.path.expanduser("~"), ".config", "athena")

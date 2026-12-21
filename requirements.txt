@@ -5,6 +5,5 @@
 # without it and crashes at runtime with "No module named 'LnkParse3'".
 cryptography
 customtkinter
-flask
 LnkParse3
 requests

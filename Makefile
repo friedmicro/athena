@@ -34,16 +34,10 @@ build-scanner:
 	mv dist/scanner/scan_games dist/scanner/scanner
 
 dev-generator:
-	python3 generators/generator.py
+	python3 generator.py
 
 build-generator:
-	pyinstaller generators/generator.py
-
-dev-api:
-	python3 athena-api.py
-
-dev-api:
-	pyinstaller athena-api.py
+	pyinstaller generator.py
 
 build-test: build
 	./dist/generator/generator

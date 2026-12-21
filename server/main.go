@@ -4,7 +4,26 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 )
+
+const (
+	httpReadHeaderTimeout = 5 * time.Second
+	httpReadTimeout       = 15 * time.Second
+	httpWriteTimeout      = 30 * time.Second
+	httpIdleTimeout       = 60 * time.Second
+)
+
+func newHTTPServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           handler,
+		ReadHeaderTimeout: httpReadHeaderTimeout,
+		ReadTimeout:       httpReadTimeout,
+		WriteTimeout:      httpWriteTimeout,
+		IdleTimeout:       httpIdleTimeout,
+	}
+}
 
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -28,13 +47,14 @@ func env(key, def string) string {
 
 func loadConfig() Config {
 	return Config{
-		DBHost:     env("DB_HOST", "localhost"),
-		DBUser:     env("DB_USER", "root"),
-		DBPassword: env("DB_PASSWORD", ""),
-		DBName:     env("DB_NAME", ""),
-		Port:       env("PORT", "5007"),
-		Categories: env("CATEGORIES_YAML", ""),
-		Timezone:   env("TIMEZONE", "America/Los_Angeles"),
+		DBHost:         env("DB_HOST", "localhost"),
+		DBUser:         env("DB_USER", "root"),
+		DBPassword:     env("DB_PASSWORD", ""),
+		DBName:         env("DB_NAME", ""),
+		Port:           env("PORT", "5007"),
+		Categories:     env("CATEGORIES_YAML", ""),
+		CategoriesPath: env("CATEGORIES_PATH", ""),
+		Timezone:       env("TIMEZONE", "America/Los_Angeles"),
 	}
 }
 
@@ -59,7 +79,8 @@ func main() {
 
 	addr := "0.0.0.0:" + cfg.Port
 	log.Printf("Athena Activity API listening on %s", addr)
-	if err := http.ListenAndServe(addr, corsMiddleware(mux)); err != nil {
+	srv := newHTTPServer(addr, corsMiddleware(mux))
+	if err := srv.ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}
 }

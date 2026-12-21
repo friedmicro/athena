@@ -2,6 +2,7 @@ import curses
 import math
 import os
 import shutil
+import sys
 import unicodedata
 from functools import partial
 
@@ -161,6 +162,8 @@ if __name__ == '__main__':
     # Open the ncurses interface and selection
     # appdata menu_topology key will mutate for a command to run
     curses.wrapper(partial(main, app_data))
+    if app_data["should_exit"]:
+        sys.exit(0)
     # If we should not launching a program with a time restriction exit the program
     is_logging_time = False
     if "time_limit" in app_data["menu_topology"]:

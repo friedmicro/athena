@@ -1,6 +1,9 @@
 package main
 
 import (
+	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"strings"
 
@@ -15,12 +18,33 @@ func defaultCategories() CategoriesConfig {
 	}
 }
 
+func readCategoriesSource(cfg Config) (string, error) {
+	if inline := strings.TrimSpace(cfg.Categories); inline != "" {
+		return inline, nil
+	}
+	if path := cfg.CategoriesPath; path != "" {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return "", fmt.Errorf("read categories file %q: %w", path, err)
+		}
+		return string(b), nil
+	}
+	b, err := os.ReadFile("./categories.yaml")
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return "", nil
+		}
+		return "", fmt.Errorf("read categories file %q: %w", "./categories.yaml", err)
+	}
+	return string(b), nil
+}
+
 func loadCategories(cfg Config) (CategoriesConfig, error) {
 	cats := defaultCategories()
 
-	var raw string
-	if b, err := os.ReadFile("./categories.yaml"); err == nil {
-		raw = string(b)
+	raw, err := readCategoriesSource(cfg)
+	if err != nil {
+		return cats, err
 	}
 	raw = strings.TrimSpace(raw)
 	if raw == "" {

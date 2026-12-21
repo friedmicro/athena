@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"time"
 )
@@ -17,16 +19,22 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	json.NewEncoder(w).Encode(v)
 }
 
-func calculate_category(r *http.Request, cats CategoriesConfig) (string, string) {
-	program := ""
-	var body map[string]any
-	if err := json.NewDecoder(r.Body).Decode(&body); err == nil {
-		if p, ok := body["program"].(string); ok && p != "" {
-			program = p
-		}
+func calculate_category(r *http.Request, cats CategoriesConfig) (string, string, error) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		return "", "", err
 	}
-	category := cats.category(program)
-	return program, category
+	program := ""
+	if len(bytes.TrimSpace(body)) > 0 {
+		var data struct {
+			Program string `json:"program"`
+		}
+		if err := json.Unmarshal(body, &data); err != nil {
+			return "", "", err
+		}
+		program = data.Program
+	}
+	return program, cats.category(program), nil
 }
 
 func handleStart(cfg Config, cats CategoriesConfig) http.HandlerFunc {
@@ -36,7 +44,11 @@ func handleStart(cfg Config, cats CategoriesConfig) http.HandlerFunc {
 			return
 		}
 
-		program, category := calculate_category(r, cats)
+		program, category, err := calculate_category(r, cats)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"status": "error", "message": "invalid json"})
+			return
+		}
 
 		db, err := getDB(cfg)
 		if err != nil {
@@ -45,11 +57,7 @@ func handleStart(cfg Config, cats CategoriesConfig) http.HandlerFunc {
 		}
 		defer db.Close()
 
-		if err := closeAllOpenSessions(db); err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"status": "error", "message": err.Error()})
-			return
-		}
-		id, err := startSession(db, program, category)
+		id, err := replaceOpenSession(db, program, category)
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"status": "error", "message": err.Error()})
 			return
@@ -137,20 +145,20 @@ func handleActivity(cfg Config, cats CategoriesConfig) http.HandlerFunc {
 		var seconds int64
 		switch period {
 		case "weekly":
-			_, _, err := calculate_seconds(cfg, category)
-			_, seconds, _ = calculate_seconds(cfg, category)
+			_, weekSeconds, err := calculate_seconds(cfg, category)
 			if err != nil {
 				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 				return
 			}
+			seconds = weekSeconds
 		default:
 			period = "daily"
-			_, _, err := calculate_seconds(cfg, category)
-			seconds, _, _ = calculate_seconds(cfg, category)
+			todaySeconds, _, err := calculate_seconds(cfg, category)
 			if err != nil {
 				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 				return
 			}
+			seconds = todaySeconds
 		}
 
 		limit, allowed := calculate_limit_and_allowance(cats, category, period, seconds)

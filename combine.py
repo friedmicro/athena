@@ -1,5 +1,6 @@
 import copy
 import json
+import os
 
 from config_lib.athena import AthenaConfigItem
 from config_lib.manual import ManualConfig
@@ -11,7 +12,11 @@ def process_partials(dictionary, browser_json_copy):
         if "script" in config_item:
             continue
         if config_item.is_partial():
-            with open(dictionary[key]["partial"], "r") as file:
+            partial_path = dictionary[key]["partial"]
+            if not os.path.exists(partial_path):
+                print("Partial file is missing, skipping: " + partial_path)
+                continue
+            with open(partial_path, "r") as file:
                 partial_json = json.load(file)
             browser_json_copy[key] = partial_json
         elif not config_item.has_script_override():

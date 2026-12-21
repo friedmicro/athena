@@ -35,20 +35,20 @@ def daemon_stop(selected_item: AthenaConfigItem):
 
 def launch_client_app(selected_item: AthenaConfigItem):
     remote_config = RemoteConfig()
+    defaults = remote_config.fetch_defaults()
     if selected_item.remote_client_type == "moonlight":
-        moonlight_command = (
-            remote_config.fetch_defaults()["moonlight_client_path"]
-            + " stream "
-            + selected_item.moonlight_machine
-            + " "
-            + selected_item.moonlight_app
-        )
-        subprocess.run([moonlight_command], shell=True)
+        moonlight_command = [
+            defaults["moonlight_client_path"],
+            "stream",
+            selected_item.moonlight_machine,
+            selected_item.moonlight_app,
+        ]
+        subprocess.run(moonlight_command)
     elif selected_item.remote_client_type == "rdp":
-        rdp_command = remote_config.fetch_defaults()["rdp_client_exec"]
+        rdp_command = defaults["rdp_client_exec"]
         rdp_command = rdp_command.replace("{ip}", selected_item.ip)
         rdp_command = rdp_command.replace("{user}", selected_item.user)
-        subprocess.run([rdp_command], shell=True)
+        subprocess.run(rdp_command, shell=True)
 
 
 def execute_client_remote(selected_item: AthenaConfigItem):

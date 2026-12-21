@@ -34,7 +34,7 @@ def remote(params) -> None:
             print(json.dumps(remote_config.fetch_defaults()))
         case "update_defaults":
             _, json_arg, _ = parse_params(params, argument_is_json=True)
-            remote_config.update_defaults(json.loads(json_arg))
+            remote_config.update_defaults(json_arg)
             print("Config updated successfully")
         case "fetch_prefer_local":
             print(json.dumps(remote_config.fetch_prefer_local()))

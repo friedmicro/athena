@@ -47,10 +47,17 @@ with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
     s.listen()
     while True:
         received_data = b""
-        conn, addr = s.accept()
+        try:
+            conn, addr = s.accept()
+        except OSError as error:
+            print(f"Failed to accept connection: {error}")
+            continue
         with conn:
-            print(f"Connected by {addr}")
-            operation, params, _ = process_socket_stream(conn)
-            handle_bounce(operation)
-            print("Process operations")
-            process_operation(operation, params, conn)
+            try:
+                print(f"Connected by {addr}")
+                operation, params, _ = process_socket_stream(conn)
+                handle_bounce(operation)
+                print("Process operations")
+                process_operation(operation, params, conn)
+            except Exception as error:
+                print(f"Failed to handle request from {addr}: {error}")

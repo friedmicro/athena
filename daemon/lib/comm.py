@@ -5,7 +5,6 @@ import socket
 from cryptography.fernet import Fernet
 
 end_of_stream_sequence = "%$FIN$%"
-end_character_length = len(end_of_stream_sequence)
 
 
 def encode_message(message_request):
@@ -26,8 +25,12 @@ def create_daemon_conn(host, timeout=None):
 
     crypto_key = Fernet(encrypt_pass)
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    s.connect((host, PORT))
-    s.settimeout(timeout)
+    try:
+        s.settimeout(timeout)
+        s.connect((host, PORT))
+    except Exception:
+        s.close()
+        raise
     return s, crypto_key
 
 
@@ -52,7 +55,7 @@ def auth():
         with open(credentials_file, "wb") as file_object:
             file_object.write(encrypt_pass)
     else:
-        with open(credentials_file, "r") as file_object:
+        with open(credentials_file, "rb") as file_object:
             encrypt_pass = file_object.read()
     return encrypt_pass
 
@@ -73,27 +76,30 @@ def decode_message(data):
 
 def process_socket_stream(s):
     received_data = b""
+    end_sequence = end_of_stream_sequence.encode("utf-8")
     while True:
         data = s.recv(1024)
         if not data:
             break
-        if data.decode("utf-8")[-end_character_length:] == end_of_stream_sequence:
-            received_data += data[:-end_character_length]
-            break
         received_data += data
+        if received_data.endswith(end_sequence):
+            received_data = received_data[: -len(end_sequence)]
+            break
     return decode_message(received_data)
 
 
 def request_from_daemon(host, message_request, timeout=None):
     conn, crypto_key = create_daemon_conn(host, timeout)
-    send_on_conn(conn, crypto_key, message_request)
-    (
-        _,
-        _,
-        data,
-    ) = process_socket_stream(conn)
-    conn.close()
-    return data
+    try:
+        send_on_conn(conn, crypto_key, message_request)
+        (
+            _,
+            _,
+            data,
+        ) = process_socket_stream(conn)
+        return data
+    finally:
+        conn.close()
 
 
 def send_daemon_message(host, message_request, timeout=None):

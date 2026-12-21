@@ -1,6 +1,4 @@
-import copy
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -22,6 +20,15 @@ def init_client_daemon():
 
 def is_daemon_installed():
     return Path(daemon_lock).exists()
+
+
+def run_generator():
+    generator_config = GeneratorConfig()
+    result = subprocess.run(generator_config.generator_path)
+    if result.returncode != 0:
+        print(f"Generator failed with exit code {result.returncode}; skipping remote stop")
+        return False
+    return True
 
 
 def load_state():
@@ -54,7 +61,7 @@ def start_remote(selected_item: AthenaConfigItem):
             "stop_script": selected_item.stop_script,
             "force_sync": selected_item.force_sync,
         }
-        subprocess.run([selected_item.start_script], shell=True)
+        subprocess.run(selected_item.start_script, shell=True)
     else:
         state[selected_item.ip]["last_action_time"] = time.time()
         state[selected_item.ip]["operation"] = "start"
@@ -64,10 +71,9 @@ def start_remote(selected_item: AthenaConfigItem):
 def stop_remote(selected_item: AthenaConfigItem):
     if should_execute_as_client(selected_item) or selected_item.skip_daemon:
         if selected_item.has_stop_script():
-            if selected_item.force_sync:
-                generator_config = GeneratorConfig()
-                subprocess.run(generator_config.generator_path)
-            subprocess.run([selected_item.stop_script], shell=True)
+            if selected_item.force_sync and not run_generator():
+                return
+            subprocess.run(selected_item.stop_script, shell=True)
         return
     state = load_state()
     state[selected_item.ip]["last_action_time"] = time.time()
@@ -77,39 +83,44 @@ def stop_remote(selected_item: AthenaConfigItem):
 
 def parse_state():
     state = load_state()
-    state_copy = copy.deepcopy(state)
-    for host in state:
-        host_info = state[host]
+    changed = False
+    for host, host_info in list(state.items()):
         current_time = time.time()
         last_action_time = host_info["last_action_time"]
         if current_time - last_action_time > time_per_shutdown:
-            if host_info["operation"] == "stop":
-                del state_copy[host]
-                if host_info["force_sync"]:
-                    generator_config = GeneratorConfig()
-                    subprocess.run(generator_config.generator_path)
-                subprocess.run([host_info["stop_script"]], shell=True)
-                write_state(state_copy)
+            if host_info.get("operation") == "stop":
+                if host_info.get("force_sync") and not run_generator():
+                    continue
+                del state[host]
+                changed = True
+                subprocess.run(host_info.get("stop_script", ""), shell=True)
+    if changed:
+        write_state(state)
 
 
 def validate_ip(state, ip):
     if ip not in state:
         print("IP not found in state")
-        sys.exit(0)
+        return False
+    return True
 
 
 # For if a user wants to end the remote immediately; ex: in a script
 def force_stop_remote(ip):
     state = load_state()
-    validate_ip(state, ip)
+    if not validate_ip(state, ip):
+        return False
     stop_script = state[ip]["stop_script"]
     del state[ip]
     write_state(state)
-    subprocess.run([stop_script], shell=True)
+    subprocess.run(stop_script, shell=True)
+    return True
 
 
 def remove_tracking(ip):
     state = load_state()
-    validate_ip(state, ip)
+    if not validate_ip(state, ip):
+        return False
     del state[ip]
     write_state(state)
+    return True

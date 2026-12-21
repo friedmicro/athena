@@ -60,7 +60,6 @@ class EmulatorConfig:
         return self.emulators[name]
 
     def update_emulator(self, name, emulator_config):
-        self.emulators[name] = RegisteredEmulator(name, emulator_config)
         self.config_data["paths"][name] = emulator_config["paths"]
         self.config_data["scan"][name] = emulator_config["scan"]
         self.config_data["extensions"][name] = emulator_config["extensions"]
@@ -69,16 +68,17 @@ class EmulatorConfig:
             "truncate_sequence"
         ]
         self.config_data["exec"][name] = emulator_config["exec"]
+        self.emulators[name] = RegisteredEmulator(name, self.config_data)
         self.write_config()
 
     def add_emulator(self, name):
         self.config_data["registered_emulators"].append(name)
         self.emulators[name] = {
-            "paths": [],
-            "scan": [],
+            "paths": "",
+            "scan": False,
             "extensions": [],
             "is_single_file": False,
-            "truncate_sequence": False,
+            "truncate_sequence": "",
             "exec": "",
         }
         self.config_data["paths"][name] = self.emulators[name]["paths"]

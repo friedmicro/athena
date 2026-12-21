@@ -6,12 +6,20 @@ import time
 from lib.config import read_json
 from remote.manage import init_client_daemon, parse_state
 
-config = read_json("./config/client_daemon.json")
 
-# Create the daemon indicator for the client
-init_client_daemon()
+def run_client_daemon():
+    config = read_json("./config/client_daemon.json")
+    poll_time = config["poll_time"]
+    # Create the daemon indicator for the client
+    init_client_daemon()
+    while True:
+        try:
+            parse_state()
+        except Exception as error:
+            print(f"Error while parsing state: {error}")
+        # poll for this file once per minute
+        time.sleep(poll_time)
 
-while True:
-    parse_state()
-    # poll for this file once per minute
-    time.sleep(config["poll_time"])
+
+if __name__ == "__main__":
+    run_client_daemon()

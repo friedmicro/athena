@@ -1,4 +1,5 @@
 import json
+import os
 
 from config_lib.athena import AthenaConfig
 from lib.config import read_json, write_json
@@ -66,6 +67,9 @@ class CombinerConfig:
             combination_data = self.files[combination]
             json_files = combination_data.files
             for file_name in json_files:
+                if not os.path.exists(file_name):
+                    print("Combiner input file is missing, skipping: " + file_name)
+                    continue
                 with open(file_name, "r") as file:
                     file_json = json.load(file)
                 output_json = output_json | file_json
@@ -142,10 +146,10 @@ class CombinerConfig:
         self.write_config()
 
     def fetch_time_schedule(self, file):
-        return self.file_data[file]["time_schedule"]
+        return self.file_data[file]["time_exceptions_schedule"]
 
     def update_time_schedule(self, file, schedule):
-        self.file_data[file]["time_schedule"] = schedule
+        self.file_data[file]["time_exceptions_schedule"] = schedule
         self.write_config()
 
     # Add combiner file; by default all properties are unset
@@ -155,7 +159,6 @@ class CombinerConfig:
             "time_exceptions": {},
             "time_exceptions_schedule": {},
             "files": [],
-            "time_schedule": [],
         }
         self.write_config()
 

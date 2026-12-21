@@ -27,9 +27,8 @@ def lnk_template(program_name, target, arguments):
 
 def write_asset(bat_name, asset_contents):
     file_path = "./scripts/assets/" + bat_name
-    f = open(file_path, "w")
-    f.write(asset_contents)
-    f.close()
+    with open(file_path, "w", encoding="utf-8") as file:
+        file.write(asset_contents)
     return file_path
 
 
@@ -47,23 +46,27 @@ def parse_lnk(host):
             continue
         asset_path = ""
         if ".url" in file_name:
-            with open(f"{directory_path}/{file_name}", "r") as file:
-                lines = file.readlines()
-                for line in lines:
-                    if "URL" in line:
-                        if "steam" not in line:
-                            continue
-                        url_destination = line.split("URL=")[1].strip()
-                        contents = steam_template(program_name, url_destination)
-                        asset_path = write_asset(asset_name, contents)
+            url_destination = None
+            with open(
+                f"{directory_path}/{file_name}", "r", encoding="utf-8", errors="replace"
+            ) as file:
+                for line in file:
+                    if line.strip().startswith("URL=") and "steam" in line:
+                        url_destination = line.split("URL=", 1)[1].strip()
+                        break
+            if url_destination is None:
+                continue
+            contents = steam_template(program_name, url_destination)
+            asset_path = write_asset(asset_name, contents)
         elif ".lnk" in file_name:
-            lnk_file = open(f"{directory_path}/{file_name}", "rb")
-            lnk = LnkParse3.lnk_file(lnk_file)
-            working_directory = lnk.get_json()["data"]["working_directory"]
-            target = lnk.get_json()["link_info"]["local_base_path"]
+            with open(f"{directory_path}/{file_name}", "rb") as lnk_file:
+                lnk = LnkParse3.lnk_file(lnk_file)
+                lnk_json = lnk.get_json()
+            working_directory = lnk_json["data"]["working_directory"]
+            target = lnk_json["link_info"]["local_base_path"]
             arguments = ""
-            if "command_line_arguments" in lnk.get_json()["data"]:
-                arguments = lnk.get_json()["data"]["command_line_arguments"]
+            if "command_line_arguments" in lnk_json["data"]:
+                arguments = lnk_json["data"]["command_line_arguments"]
             contents = lnk_template(working_directory, target, arguments)
             asset_path = write_asset(asset_name, contents)
         games_json[program_name] = athena_config.generate_remote(asset_path, host)

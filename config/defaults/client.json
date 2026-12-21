@@ -13,6 +13,7 @@
     "scanner_path": "./dist/scanner/scanner",
     "combine_partials_path": "./dist/combine_partials/combine_partials",
     "combine_path": "./dist/combine/combine",
+    "generator_path": "./dist/generator/generator",
     "python": "python",
     "node": "node"
   }

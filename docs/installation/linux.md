@@ -30,7 +30,6 @@
 * `make dev-cli`: Test the CLI (you will need to pass parameters into this)
 * `make dev-scanner`: Test the program scanner (you will likely need to build the generator binary if you change that)
 * `make dev-generator`: Test the generator (you will likely need to have several temp folders created first)
-* `make dev-api`: Test the REST API
 * `make dev-desktop-gui`: Test the electron GUI without building it
 
 ### To build a single binary

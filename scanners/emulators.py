@@ -11,21 +11,28 @@ def parse_roms():
     athena_config = AthenaConfig()
     for emulator in emulators_config.fetch_emulators():
         emulator_config = emulators_config.fetch_emulator(emulator)
+        if not emulator_config.paths or not os.path.isdir(emulator_config.paths):
+            continue
         for item in os.listdir(emulator_config.paths):
+            rom_type = None
+            rom_file_name = None
             if emulator_config.is_single_file:
                 rom_type = item.split(".")[-1]
+                file_path = emulator_config.paths + "/" + item
             else:
-                for child_item in os.listdir(emulator_config.paths + "/" + item):
+                item_path = emulator_config.paths + "/" + item
+                if not os.path.isdir(item_path):
+                    continue
+                for child_item in os.listdir(item_path):
                     if child_item.split(".")[-1] in emulator_config.extensions:
                         rom_type = child_item.split(".")[-1]
                         rom_file_name = child_item
+                if rom_type is None:
+                    continue
+                file_path = item_path + "/" + rom_file_name
             if rom_type in emulator_config.extensions:
                 if not (emulator_config.scan or item in emulators_config.selected):
                     continue
-                if not emulator_config.is_single_file:
-                    file_path = emulator_config.paths + "/" + item + "/" + rom_file_name
-                else:
-                    file_path = emulator_config.paths + "/" + item
                 seperator = emulator_config.truncate_sequence
                 if seperator != "":
                     item = item.split(emulator_config.truncate_sequence)[0]

@@ -24,7 +24,6 @@ Running git bash (your shell needs access to a few utilities not available in co
 * `make dev-cli`: Test the CLI (you will need to pass parameters into this)
 * `make dev-scanner`: Test the program scanner (you will likely need to build the generator binary if you change that)
 * `make dev-generator`: Test the generator (you will likely need to have several temp folders created first)
-* `make dev-api`: Test the REST API
 * `make dev-npm-desktop-gui`: Test the electron GUI; note this executes slightly different from Linux because we are not running a dedicated binary rather we are using an npm package here.
 
 ### To build a single binary

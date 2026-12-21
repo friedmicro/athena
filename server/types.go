@@ -25,11 +25,12 @@ type Limits struct {
 }
 
 type Config struct {
-	DBHost     string
-	DBUser     string
-	DBPassword string
-	DBName     string
-	Port       string
-	Categories string
-	Timezone   string
+	DBHost         string
+	DBUser         string
+	DBPassword     string
+	DBName         string
+	Port           string
+	Categories     string
+	CategoriesPath string
+	Timezone       string
 }

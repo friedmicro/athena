@@ -18,8 +18,13 @@ def athena_check():
     except requests.RequestException:
         return
     if response.status_code == 200:
-        data = response.json()
-        if not data["break_met"]:
+        try:
+            data = response.json()
+            break_met = data["break_met"]
+        except (ValueError, KeyError, TypeError):
+            print("Malformed response from the timekeeper")
+            sys.exit(1)
+        if not break_met:
             print("You still have a bit of work to do today")
             sys.exit(42)
 
@@ -29,8 +34,8 @@ def time_counter_loop(initial_elapsed):
     first_warning = False
     final_warning = False
     while True:
-        current_time += 1
         time.sleep(1)
+        current_time += 1
         if (
             current_time > time_configuration.get("first_warning_time", 0)
             and not first_warning

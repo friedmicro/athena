@@ -4,6 +4,19 @@ from config_lib.athena import AthenaConfigItem
 from lib.remote import ping_ip
 
 
+def is_waydroid_available():
+    try:
+        result = subprocess.run(
+            ["which", "waydroid"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=1,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return result.returncode == 0
+
+
 # For now this only supports games, we can assume enterprise\productivity
 # usecases want these to always show.
 def clear_out_of_scope(menu_topology):
@@ -13,8 +26,7 @@ def clear_out_of_scope(menu_topology):
 
     # If waydroid is not installed; skip, this is so that we don't have to worry about this showing up
     # on unsopported machines
-    result = subprocess.run(["which", "waydroid"], stderr=subprocess.STDOUT, timeout=1)
-    waydroid_not_installed = result.returncode != 0
+    waydroid_not_installed = not is_waydroid_available()
 
     for game in menu_topology["Games"]:
         athena_item = AthenaConfigItem(menu_topology["Games"][game])

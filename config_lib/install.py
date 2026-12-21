@@ -17,6 +17,7 @@ class InstallConfig:
 # we assume you are calling this at least once. This can be an empty object.
 # If you don't want to configure anything (or if the user didn't provide it).
 # Force will revert to factory settings!
+# TODO: implement this
 def create_initial_configs(
     install_config: InstallConfig, force: bool = False, skip_generator: bool = False
 ):

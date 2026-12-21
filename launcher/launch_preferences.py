@@ -25,7 +25,7 @@ def merge_based_on_props(current_block, new_block):
             current_block[game] = new_block[game]
         elif not local_prefer_local and athena_config_item.has_script_override():
             fallback_script = athena_config_item.script
-            current_block[game] = new_block[game]
+            current_block[game] = dict(new_block[game])
             current_block[game]["local_script"] = fallback_script
         elif not local_prefer_local and not athena_config_item.has_script_override():
             current_block[game] = new_block[game]

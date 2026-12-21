@@ -21,6 +21,18 @@ from scanners.waydroid import generate_waydroid
 from scanners.web import generate_web_pages
 
 
+def extract_zip_safely(archive, target_path):
+    target_root = os.path.realpath(target_path)
+    for member in archive.infolist():
+        member_path = os.path.realpath(os.path.join(target_root, member.filename))
+        if member_path != target_root and not member_path.startswith(
+            target_root + os.sep
+        ):
+            raise ValueError(f"Unsafe path in archive: {member.filename}")
+    os.makedirs(target_root, exist_ok=True)
+    archive.extractall(target_root)
+
+
 def parse_types(host, mode, file_type):
     match file_type:
         case "acf":
@@ -39,16 +51,16 @@ steam_locations = SteamConfig().fetch_host(os_in_use).locations
 
 local_path = "./data/local"
 shutil.rmtree(local_path, ignore_errors=True)
-os.mkdir(local_path)
-os.mkdir(local_path + "/acf")
+os.makedirs(local_path + "/acf", exist_ok=True)
 for location in steam_locations:
     acfs = []
     location_path = location.path
     acfs += find_steam_acf_files(location_path)
-    os.mkdir(local_path + "/acf/" + location.mode)
+    mode_path = local_path + "/acf/" + location.mode
+    os.makedirs(mode_path, exist_ok=True)
     for acf in acfs:
-        manifest_file = acf.split("/")[-1]
-        shutil.copyfile(acf, local_path + "/acf/" + location.mode + "/" + manifest_file)
+        manifest_file = os.path.basename(acf)
+        shutil.copyfile(acf, mode_path + "/" + manifest_file)
 
 
 remote_config = RemoteConfig()
@@ -69,8 +81,8 @@ for host in remote_config.fetch_remotes_to_load():
             file.write(base64.b64decode(data))
         with zipfile.ZipFile("assets.zip", "r") as zip:
             target_path = "./data/" + host
-            shutil.rmtree(target_path)
-            zip.extractall(target_path)
+            shutil.rmtree(target_path, ignore_errors=True)
+            extract_zip_safely(zip, target_path)
     else:
         mkdirp("./data/" + host)
     if "manual" in remote_host:

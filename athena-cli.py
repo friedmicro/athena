@@ -67,7 +67,9 @@ def process_user_input():
         config(sys.argv[2:])
     elif launch_option == "gen":
         generator_config = GeneratorConfig()
-        subprocess.run(generator_config.generator_path)
+        generator_result = subprocess.run(generator_config.generator_path)
+        if generator_result.returncode != 0:
+            sys.exit(generator_result.returncode)
     elif launch_option == "auth":
         auth()
     else:
